@@ -30,6 +30,8 @@ fix reaches both systems.
 - the base and the single Sway session for console and desktop,
 - the platform layer that gives every Windows part a Linux backend,
 - the full map from Windows modules to Linux modules,
+- profiles: the shared registry, the startup picker and per-profile saves with
+  Linux save links,
 - the 1:1 parity checklist,
 - how Sunset add-ons fit,
 - the phases and their exit tests.
