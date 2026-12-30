@@ -130,6 +130,30 @@ functions on both systems:
     paths and an emulator map.
 22. **Installer.** The Inno Setup installer becomes an RPM built into the
     image. A Flatpak or AppImage is optional for other distros.
+23. **Profiles and saves.** Same profile registry, first-run migration into the
+    first profile **Main**, fullscreen startup picker, `--profile=<id>` and
+    `--profile-chosen` flags, and **Settings -> Profiles** section as Windows
+    (shared `electron/profiles.js` and `src/profiles/`). The base folder is
+    `~/.config/netshell` (Venus: `/userdata/system/netshell`), with
+    `profiles.json` and `profiles/<id>/` inside; a profile folder becomes
+    Electron's `userData` for that run, so every store follows the profile.
+    Shared files stay in the base: `gaming.json`, `api.json`,
+    `netshell-connect.json`, `netconnect.json` and the phone app APK, so games,
+    BIOS, API keys and Connect stay shared. Per-profile saves live in
+    `profiles/<id>/saves/`. RetroArch gets the same `savefile_directory` and
+    `savestate_directory` lines in its kiosk append config, pointing at
+    `saves/retroarch` and `saves/retroarch/states`. The standalone emulators'
+    real save and memory card folders are linked to the active profile's copy
+    with symbolic links (no junction on Linux) by
+    `electron/platform/linux/saves-linux.js`: PCSX2 (`memcards`, `sstates`),
+    DuckStation (`memcards`, `savestates`), Dolphin (`GC`, `StateSaves`) and
+    PPSSPP (`PSP/SAVEDATA`, `PSP/PPSSPP_STATE`), in their native or Flatpak
+    config and data folders. On Venus `/userdata/saves` itself links to the
+    active profile's `saves/` folder, so Batocera-style add-ons and ports keep
+    writing to `/userdata/saves` while the files follow the profile. Real
+    folders move into the active profile on the first link, as on Windows.
+    Saves written beside the ROM (melonDS and the like) stay shared (same
+    limitation as Windows).
 
 ## Accepted differences (the complete list)
 
@@ -152,7 +176,8 @@ electron/                 shared main-process code
 electron/platform/        loader and the common interface
 electron/platform/win32/  thin wrappers over the existing Windows modules
 electron/platform/linux/  sway.js, uinput.js, pipewire.js, networkmanager.js,
-                          bluez.js, logind.js, hidraw.js, programs-linux.js
+                          bluez.js, logind.js, hidraw.js, programs-linux.js,
+                          saves-linux.js
 vendor/                   SDL3 Linux build, GameControllerDB, licenses
 installer/                RPM spec and image hooks
 scripts/                  harvest tools and Linux build scripts
@@ -209,7 +234,14 @@ Linux-only work stays under `electron/platform/linux/` and `installer/`.
    rollback, the Venus add-ons section reading the Sunset catalogs, SkyDisc
    install and remove. Done when SkyDisc installs and shows from inside
    NetShell.
-8. **Parity sign-off.** Walk the checklist on the Venus image. Every box is
+8. **Profiles and saves.** Shared registry, startup picker and Settings
+   section (`electron/profiles.js`, `src/profiles/`). Linux save links in
+   `platform/linux/saves-linux.js`: RetroArch append config, symlinks for the
+   standalone emulators' save and memory card folders, `/userdata/saves` on
+   Venus. Done when two profiles on one PC keep separate tiles, settings,
+   memory cards and RetroArch saves, and the first link moves old saves into
+   the profile.
+9. **Parity sign-off.** Walk the checklist on the Venus image. Every box is
    ticked or sits under Accepted differences. Done when no box is open.
 
 ## Checklist (1:1 with Windows)
@@ -235,6 +267,13 @@ Linux-only work stays under `electron/platform/linux/` and `installer/`.
       tries, kiosk
 - [ ] Quick controls: audio, Wi-Fi, Bluetooth, battery
 - [ ] Settings: every section and value saved in the profile
+- [ ] Profiles: startup picker, Settings add/edit/switch/delete, ask-at-start
+      switch, 8-profile limit, first-run migration into Main
+- [ ] Profile isolation: tiles, settings, theme, parental lock, history and logs
+      per profile; games, BIOS, API keys and Connect shared
+- [ ] Per-profile saves: RetroArch save and state folders,
+      PCSX2/DuckStation/Dolphin/PPSSPP memory cards and states, first link
+      moves old saves, melonDS beside-ROM saves shared
 - [ ] Guide panel over a game: leave game, stop music, pointer back
 - [ ] Power: lock, sleep, sign out, restart, shut down, Exit rules
 - [ ] NetShell Connect: port 8787, pairing, clipboard, keyboard, trackpad,
